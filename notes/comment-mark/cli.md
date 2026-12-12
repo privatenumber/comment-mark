@@ -4,9 +4,11 @@ The CLI treats flag names as marker selectors, not as a fixed set of options. It
 
 ## Control flags and selectors share a namespace
 
-`--help` and `-h` show help, and bare `--version` shows the version. With a value, `--help=docs` and `--version=2.0.0` update markers instead. The [CLI test](../../tests/specs/cli.ts) `allows setting markers named like control flags` covers both names. Automatic cleye help is disabled so it cannot consume marker flags. The positional parameter is declared as `[file]` because cleye would reject a required `<file>` before the manual control handlers run. Usage still says `<file>`, and the CLI enforces it after those handlers ([source](../../src/cli/parse-arguments.ts)).
+`--help` and `-h` show help, and bare `--version` shows the version. With a value, `--help=docs` and `--version=2.0.0` update markers instead. The [argument parser](../../src/cli/parse-arguments.ts) uses `scan` with `exactOnly` so only complete control spellings match. It rejects duplicates before handling controls and checks for a file afterward. Cleye renders help.
 
-Selectors are matched as written: `lastUpdated` and `last-updated` are distinct names, not normalized aliases. The CLI scans the raw arguments because cleye splits at the first `=`, which can occur inside a selector predicate. It finds the assignment `=` and attribute-update `.` outside predicates and quotes. An unquoted `[` within a predicate value does not create a nested predicate ([separator scan](../../src/cli/parse-arguments.ts), [attribute CLI design](https://github.com/privatenumber/comment-mark/pull/22)).
+Selectors are matched as written: `lastUpdated` and `last-updated` are distinct names. The [separator scan](../../src/cli/parse-arguments.ts) needs the raw token because the first `=` and `.` can belong to a predicate, as in `--item[file='a.b=c'].status=ok`. An unquoted `[` within a predicate value does not create a nested predicate ([attribute CLI design](https://github.com/privatenumber/comment-mark/pull/22)).
+
+Classify each argument once. With [two passes](https://github.com/privatenumber/comment-mark/blob/6a113b65ce0f4b92499a682053ad75fd0d0ac143/src/cli/parse-arguments.ts), `README.md --短い=x` could count the assignment as both a file and an update. The [CLI tests](../../tests/specs/cli.ts) require `Invalid selector: "短い"` and treat everything after `--` as positional.
 
 ### Reserved object property history
 

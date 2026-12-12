@@ -169,6 +169,9 @@ importers:
       cleye:
         specifier: ^3.0.0-beta.2
         version: 3.0.0-beta.2
+      type-flag:
+        specifier: github:privatenumber/type-flag#8e9df256b6b39a1e8586845a08225acb7a5b4abe
+        version: https://codeload.github.com/privatenumber/type-flag/tar.gz/8e9df256b6b39a1e8586845a08225acb7a5b4abe
     devDependencies:
       '@types/node':
         specifier: ^24.13.3
@@ -2724,6 +2727,11 @@ packages:
 
   type-flag@5.0.0-beta.19:
     resolution: {integrity: sha512-xBO/xbZUjg3pcb94yqIxh0cKm2Q0D8Ne+uDjHzR3wsY3AwQvnFDAFirjYPzO8dNna2vhuM19t1sHT7q60XPBaw==}
+    engines: {node: '>=22.22.2'}
+
+  type-flag@https://codeload.github.com/privatenumber/type-flag/tar.gz/8e9df256b6b39a1e8586845a08225acb7a5b4abe:
+    resolution: {gitHosted: true, integrity: sha512-YIlko9KX/V3m6Q9zOzqivAHa7xD5C1FqpX12DBok3m+LcJHIoWSbf0kO5TnQUwNIhqxRa2kSxww/6x60O98x9g==, tarball: https://codeload.github.com/privatenumber/type-flag/tar.gz/8e9df256b6b39a1e8586845a08225acb7a5b4abe}
+    version: 0.0.0-semantic-release
     engines: {node: '>=22.22.2'}
 
   typed-array-buffer@1.0.3:
@@ -5769,6 +5777,8 @@ snapshots:
   type-flag@4.5.0: {}
 
   type-flag@5.0.0-beta.19: {}
+
+  type-flag@https://codeload.github.com/privatenumber/type-flag/tar.gz/8e9df256b6b39a1e8586845a08225acb7a5b4abe: {}
 
   typed-array-buffer@1.0.3:
     dependencies:
