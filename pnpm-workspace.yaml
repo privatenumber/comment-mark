@@ -23,6 +23,9 @@ permissions:
     skills: true
   md-pen:
     skills: true
+  type-flag@git+https://github.com/privatenumber/type-flag.git:
+    build: true
+    skills: true
 skills:
   dirs:
     - .agents/skills
