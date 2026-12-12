@@ -1,40 +1,12 @@
-import { defaultHelp, renderToString } from 'cleye/help';
 import { scan } from 'type-flag';
-import packageJson from '../../package.json' with { type: 'json' };
 import { encodeAttributeValue, isAttributeName } from '../parser/parse-attributes.ts';
 import { CliError } from './cli-error.ts';
-
-const { description, name } = packageJson;
 
 // One selector's requested changes. `content` stays undefined when no content
 // flag was given, so `--item=` still sets an empty section.
 export type SelectorUpdate = {
 	content: string | undefined;
 	attributes: Map<string, string>;
-};
-
-export type Command = {
-	type: 'help';
-	showHelp: () => void;
-} | {
-	type: 'version';
-} | {
-	type: 'read';
-	filePath: string;
-} | {
-	type: 'update';
-	filePath: string;
-	updates: Map<string, SelectorUpdate>;
-};
-
-const helpOptions = {
-	description,
-	usage: `${name} <file> [--<selector>=<value>...] [--<selector>.<attribute>=<value>...]`,
-	examples: [
-		`${name} README.md --lastUpdated="$(date -Iseconds)"`,
-		`${name} README.md --item.status="archived"`,
-		`${name} README.md --"contributors[role='maintainer']"="$(git shortlog -se HEAD -- .)"`,
-	],
 };
 
 // Only bare controls are reserved. `--help=docs` updates a marker named `help`.
@@ -104,17 +76,19 @@ const parseAssignment = (argument: string) => {
 };
 
 /**
- * Turns the CLI arguments into the command to run. Throws `CliError` for flag
- * syntax that does not form a command. Selector syntax is checked later by the
- * library, and an unwritable attribute value throws the library's own error.
+ * Turns the CLI arguments into a control name, or the file and its updates (empty
+ * for a read). Throws `CliError` for flag syntax that does not form a command.
+ * Selector syntax is checked later by the library, and an unwritable attribute
+ * value throws the library's own error.
  */
-export const parseArguments = (argv: readonly string[]): Command => {
+export const parseArguments = (argv: readonly string[]) => {
 	const files: string[] = [];
 	// Grouped by selector so several flags can address the same marker: one
 	// content flag and any number of distinct attribute flags.
 	const updates = new Map<string, SelectorUpdate>();
 	const flagCounts = new Map<string, number>();
-	const bareFlags = new Set<string>();
+	// `--help` wins over `--version` in either order.
+	let control: 'help' | 'version' | undefined;
 
 	for (const token of scan(argv, grammar)) {
 		if (token.kind === 'end') {
@@ -125,31 +99,35 @@ export const parseArguments = (argv: readonly string[]): Command => {
 			files.push(token.raw);
 			continue;
 		}
+
+		let flag: string;
 		if (token.kind === 'switch') {
-			flagCounts.set(token.name, (flagCounts.get(token.name) ?? 0) + 1);
-			bareFlags.add(token.name);
-			continue;
-		}
-
-		const {
-			target, selector, attribute, value,
-		} = parseAssignment(token.raw);
-		flagCounts.set(target, (flagCounts.get(target) ?? 0) + 1);
-
-		let update = updates.get(selector);
-		if (!update) {
-			update = {
-				content: undefined,
-				attributes: new Map(),
-			};
-			updates.set(selector, update);
-		}
-
-		if (attribute === undefined) {
-			update.content = value;
+			flag = token.name;
+			if (control !== 'help') {
+				control = token.name === 'help' ? 'help' : 'version';
+			}
 		} else {
-			update.attributes.set(attribute, value);
+			const {
+				target, selector, attribute, value,
+			} = parseAssignment(token.raw);
+			flag = target;
+
+			let update = updates.get(selector);
+			if (!update) {
+				update = {
+					content: undefined,
+					attributes: new Map(),
+				};
+				updates.set(selector, update);
+			}
+
+			if (attribute === undefined) {
+				update.content = value;
+			} else {
+				update.attributes.set(attribute, value);
+			}
 		}
+		flagCounts.set(flag, (flagCounts.get(flag) ?? 0) + 1);
 	}
 
 	// Reject duplicates before acting on a control flag, so the outcome does not
@@ -162,18 +140,8 @@ export const parseArguments = (argv: readonly string[]): Command => {
 
 	// Control flags come before the file requirement, so `--help` and
 	// `--version` work on their own.
-	if (bareFlags.has('help')) {
-		return {
-			type: 'help',
-			showHelp: () => console.log(renderToString(defaultHelp({
-				name,
-				help: helpOptions,
-			}))),
-		};
-	}
-
-	if (bareFlags.has('version')) {
-		return { type: 'version' };
+	if (control) {
+		return control;
 	}
 
 	const [filePath] = files;
@@ -186,15 +154,7 @@ export const parseArguments = (argv: readonly string[]): Command => {
 		throw new CliError(`Unexpected extra arguments: ${files.slice(1).join(', ')}`);
 	}
 
-	if (updates.size === 0) {
-		return {
-			type: 'read',
-			filePath,
-		};
-	}
-
 	return {
-		type: 'update',
 		filePath,
 		updates,
 	};
