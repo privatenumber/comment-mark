@@ -292,9 +292,23 @@ describe('CLI', () => {
 		expect(await fixture.readFile('README.md', 'utf8')).toBe(createMarker('a'));
 	});
 
+	test('validates a non-ASCII assignment as a selector, not an extra file', async () => {
+		await using fixture = await createFixture({ 'README.md': createMarker('a') });
+
+		await expect(commentMarkCli(fixture.getPath('README.md'), '--短い=x')).rejects.toMatchObject({
+			exitCode: 1,
+			stderr: expect.stringContaining('Invalid selector: "短い"'),
+		});
+	});
+
+	test('treats a control flag after -- as a positional argument', async () => {
+		await expect(commentMarkCli('README.md', '--', '--help')).rejects.toMatchObject({
+			exitCode: 1,
+			stderr: expect.stringContaining('Unexpected extra arguments: --help'),
+		});
+	});
+
 	test('rejects a single-dash flag instead of reading the file', async () => {
-		// cleye would split `-a=new` into short flags and the selector would
-		// disappear, leaving read mode to exit 0 without updating anything.
 		await using fixture = await createFixture({ 'README.md': createMarker('a', 'old') });
 
 		await expect(commentMarkCli(fixture.getPath('README.md'), '-a=new')).rejects.toMatchObject({

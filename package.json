@@ -61,7 +61,8 @@
 		"node": ">=22.22.2"
 	},
 	"dependencies": {
-		"cleye": "^3.0.0-beta.2"
+		"cleye": "^3.0.0-beta.2",
+		"type-flag": "github:privatenumber/type-flag#8e9df256b6b39a1e8586845a08225acb7a5b4abe"
 	},
 	"devDependencies": {
 		"@types/node": "^24.13.3",
